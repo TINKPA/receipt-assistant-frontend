@@ -21,6 +21,7 @@ import {
   isReading,
   isRereading,
   latestVisit,
+  linkInText,
   wishAltName,
   wishArea,
   wishCategory,
@@ -198,7 +199,7 @@ export function PlaceWishes({
           onClick={() => setTyping(true)}
           className="block w-full py-1 text-center font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
         >
-          or type a name
+          or paste a map link · type a name
         </button>
       )}
     </div>
@@ -543,9 +544,13 @@ function CardActions({ children }: { children: ReactNode }) {
 
 function AddPlaceForm({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
-  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const link = linkInText(text);
   const createMut = useMutation({
-    mutationFn: () => createWishItem({ kind: 'place', title: title.trim() }),
+    // A link says exactly which place, so the server takes the name and the
+    // rest from it; a name is matched as well as it can be.
+    mutationFn: () =>
+      createWishItem(link ? { maps_url: link } : { kind: 'place', title: text.trim() }),
     onSuccess: (wish) => {
       // Show it at once, under "Just added"; the refetch confirms it.
       qc.setQueryData<WishItem[]>(ACTIVE_KEY, (list) =>
@@ -559,25 +564,28 @@ function AddPlaceForm({ onDone }: { onDone: () => void }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (title.trim()) createMut.mutate();
+        if (text.trim() && !createMut.isPending) createMut.mutate();
       }}
       className="space-y-2 rounded-[14px] border-[0.5px] border-[var(--color-rule)] bg-[var(--color-surface)] p-3"
     >
       <div className="flex gap-2">
         <input
           autoFocus
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Where do you want to go?"
-          aria-label="Place name"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (createMut.isError) createMut.reset();
+          }}
+          placeholder="Name or Google Maps link"
+          aria-label="Place name or Google Maps link"
           className="min-w-0 flex-1 rounded-[10px] border-[0.5px] border-[var(--color-rule-soft)] bg-[var(--color-paper)] px-3 py-2 font-display text-[14px] outline-none placeholder:font-mono placeholder:text-[11px] placeholder:text-[var(--color-ink-faint)]"
         />
         <button
           type="submit"
-          disabled={!title.trim() || createMut.isPending}
+          disabled={!text.trim() || createMut.isPending}
           className="shrink-0 rounded-[10px] bg-[var(--color-ink)] px-4 font-display text-[13px] font-medium text-[var(--color-paper)] disabled:opacity-50"
         >
-          {createMut.isPending ? 'Saving…' : 'Add'}
+          {createMut.isPending ? (link ? 'Finding…' : 'Saving…') : 'Add'}
         </button>
         <button
           type="button"
@@ -589,7 +597,9 @@ function AddPlaceForm({ onDone }: { onDone: () => void }) {
         </button>
       </div>
       {createMut.isError && (
-        <p className="text-xs text-[var(--color-stamp)]">{wishProblemMessage(createMut.error)}</p>
+        <p role="alert" className="text-xs text-[var(--color-stamp)]">
+          {wishProblemMessage(createMut.error)}
+        </p>
       )}
     </form>
   );
