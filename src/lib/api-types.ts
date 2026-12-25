@@ -2141,7 +2141,7 @@ export interface paths {
         put?: never;
         /**
          * Add a wish
-         * @description A wish sent with `place_id` or `google_place_id` and no `kind` is a place wish. A place wish can name its place by `place_id` (a place the ledger has) or `google_place_id` (one picked from `GET /v1/wish-items/place-search`, stored by the server). A place wish sent with neither is matched by its title with Google Find Place before the answer, biased to the workspace's usual area; a miss leaves it unmatched, with the reason in `capture.place_match.error`. Only a found place inside the workspace's usual area (50 km around its purchases) whose name carries the title is linked; anything else (another name, another region, or a workspace with too few purchases to have an area) is offered as `place_suggestion`. A found place outside the area whose name does not carry the whole title is offered only when it shares the title's words and the rest of the title is in its address (`El Farolito Mission District` → Taquería El Farolito, Mission St), after any branch inside the area that carries the title's first word; one named for somewhere else (`Sugarfish Little Tokyo` → SUGARFISH Little Italy, San Diego, with no branch in the area) or whose name shares nothing with the title is not offered at all. A wish that gets a place or a product is checked against the ledger at once: a live purchase there on or after the day the wish was made converts it.
+         * @description A wish sent with `place_id` or `google_place_id` and no `kind` is a place wish. A place wish can name its place by `place_id` (a place the ledger has) or `google_place_id` (one picked from `GET /v1/wish-items/place-search`, stored by the server) or `maps_url` (a Google Maps link, short or full: the place it names, and `title` may then be left out; a link that names no one place is a 422, never a guess). A place wish sent with none of them is matched by its title with Google Find Place before the answer, biased to the workspace's usual area; a miss leaves it unmatched, with the reason in `capture.place_match.error`. Only a found place inside the workspace's usual area (50 km around its purchases) whose name carries the title is linked; anything else (another name, another region, or a workspace with too few purchases to have an area) is offered as `place_suggestion`. A found place outside the area whose name does not carry the whole title is offered only when it shares the title's words and the rest of the title is in its address (`El Farolito Mission District` → Taquería El Farolito, Mission St), after any branch inside the area that carries the title's first word; one named for somewhere else (`Sugarfish Little Tokyo` → SUGARFISH Little Italy, San Diego, with no branch in the area) or whose name shares nothing with the title is not offered at all. A wish that gets a place or a product is checked against the ledger at once: a live purchase there on or after the day the wish was made converts it.
          */
         post: {
             parameters: {
@@ -2166,7 +2166,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Validation failed (also: Google has no such `google_place_id`) */
+                /** @description Validation failed (also: Google has no such `google_place_id`, or `maps_url` is not a link to one place) */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -2175,7 +2175,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
-                /** @description Google failed while fetching the picked place */
+                /** @description Google failed while fetching the picked place or opening `maps_url` */
                 502: {
                     headers: {
                         [name: string]: unknown;
@@ -2184,7 +2184,7 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemDetails"];
                     };
                 };
-                /** @description `google_place_id` sent, and the server has no Google Maps key */
+                /** @description `google_place_id` or `maps_url` sent, and the server has no Google Maps key */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -6276,7 +6276,7 @@ export interface components {
             updated_at: string;
         };
         CreateWishItemRequest: {
-            title: string;
+            title?: string;
             /** @enum {string} */
             kind?: "thing" | "place";
             /**
@@ -6289,6 +6289,8 @@ export interface components {
              * @example ChIJN1t_tDeuEmsRUsoyG83frY4
              */
             google_place_id?: string;
+            /** Format: uri */
+            maps_url?: string;
             /** Format: uri */
             source_url?: string;
             /**

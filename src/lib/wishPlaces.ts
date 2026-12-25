@@ -317,6 +317,20 @@ export function suggestionReason(s: WishPlaceSuggestion, address: string | null)
   }
 }
 
+/**
+ * The link in what was pasted, or null when it is a name. The Maps app
+ * shares `Che Hien Khanh https://maps.app.goo.gl/…`, name and link in one,
+ * and a link copied by hand may lack its `https://`.
+ */
+export function linkInText(text: string): string | null {
+  const full = /https?:\/\/\S+/i.exec(text)?.[0];
+  if (full) return full;
+  const bare = text.trim();
+  return /^(maps\.app\.goo\.gl|goo\.gl\/maps|((www|maps)\.)?google\.[a-z.]+\/maps)\S*$/i.test(bare)
+    ? `https://${bare}`
+    : null;
+}
+
 /** A Google Maps link for a place known only by its Google id. */
 export function googleMapsLink(googlePlaceId: string, name: string | null): string {
   const q = encodeURIComponent(name ?? 'place');
